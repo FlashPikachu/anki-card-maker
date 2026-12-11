@@ -39,6 +39,12 @@
 
 生成时，插件把当前例句和目标位置发送给 OpenAI。OAuth 凭据存在本机用户目录 `~/.config/anki-card-maker`，Unix 系统使用仅文件所有者可读写的权限。可通过制卡窗口中的「退出」解除本地会话，或从 ChatGPT 设置断开连接。语音由本机的 Piper 生成。遇到生僻异读词时请先试听。[Piper 项目](https://github.com/OHF-Voice/piper1-gpl)
 
+## 在 GitHub 发布安装包
+
+在仓库的 GitHub Releases 页面选择「Draft a new release」，用包含发布工作流的提交创建或选择标签，然后点「Publish release」。在 Actions 中可以查看构建进度。构建完成后，Release 的 Assets 会出现 Windows x64 完整版 `anki-card-maker-windows-x64.ankiaddon` 和精简版 `anki-card-maker.ankiaddon`。
+
+此流程要求仓库关闭 GitHub 的 Immutable releases。启用该设置的仓库需要在 Release 草稿阶段上传附件。
+
 ## 从源码打包
 
 Windows x64 完整版在仓库根目录用以下命令构建。构建机器需要 Python 3.10+、uv 和网络访问，安装插件的电脑直接使用生成的安装包。
