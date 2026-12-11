@@ -1,0 +1,13 @@
+# Anki add-on packages
+*.ankiaddon
+
+# Local build outputs and caches
+/build/
+/dist/
+/.build-cache/
+/.cache/
+
+# Python bytecode and local environment
+__pycache__/
+*.py[cod]
+/.venv/
