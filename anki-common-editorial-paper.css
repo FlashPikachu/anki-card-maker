@@ -1,0 +1,329 @@
+/* =========================================================
+   例句制卡 · 温暖纸质书页风 (Warm Editorial Paper)
+   ========================================================= */
+
+/* 1. 浅色主题变量 & 字体栈 */
+:root {
+  --bg-desk: #F1EBE0;
+  --bg-paper: #FAF7F0;
+  --bg-subtle: #F3EDE2;
+  --bg-pill: #EFE8DA;
+  --border-paper: #E5DCCB;
+  --border-divider: #E3D9C7;
+
+  --ink-primary: #26221D;
+  --ink-secondary: #5B5349;
+  --ink-muted: #8C8275;
+
+  --accent: #B4532A;
+  --accent-soft: rgba(180, 83, 42, 0.14);
+  --accent-line: rgba(180, 83, 42, 0.42);
+  --accent-quote: #C87A56;
+
+  --shadow-paper:
+    0 1px 2px rgba(45, 34, 20, 0.05),
+    0 12px 32px -12px rgba(45, 34, 20, 0.12);
+
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-ipa: "Lucida Sans Unicode", "Segoe UI", "Charis SIL", "Doulos SIL", "Arial Unicode MS", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* 2. 夜间模式变量（兼容桌面端与移动端） */
+.nightMode,
+.night_mode {
+  --bg-desk: #161412;
+  --bg-paper: #211E1A;
+  --bg-subtle: #2A2621;
+  --bg-pill: #2E2923;
+  --border-paper: #342E27;
+  --border-divider: #363029;
+
+  --ink-primary: #EAE2D5;
+  --ink-secondary: #B8AEA0;
+  --ink-muted: #867C6E;
+
+  --accent: #E0825B;
+  --accent-soft: rgba(224, 130, 91, 0.16);
+  --accent-line: rgba(224, 130, 91, 0.48);
+  --accent-quote: #C97654;
+
+  --shadow-paper:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 16px 36px -14px rgba(0, 0, 0, 0.45);
+}
+
+/* 3. 基础画布与居中纸质活页容器 */
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-desk);
+}
+
+.card {
+  margin: 0;
+  padding: 28px 18px 36px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background-color: var(--bg-desk);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.65;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.paper-shell {
+  max-width: 660px;
+  margin: 0 auto;
+}
+
+.paper-card {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-paper);
+  border-radius: 14px;
+  padding: 32px 36px 34px;
+  box-shadow: var(--shadow-paper);
+  position: relative;
+}
+
+/* 4. 顶部小眉标与英文例句 */
+.section-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 14px;
+  user-select: none;
+}
+
+.example {
+  font-family: var(--font-serif);
+  font-size: 1.38em;
+  line-height: 1.62;
+  color: var(--ink-primary);
+  letter-spacing: 0.005em;
+  word-wrap: break-word;
+}
+
+/* 句中目标词：暖砖红批注 + 柔和下划线 */
+.vocab-target {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 2px solid var(--accent-line);
+  padding-bottom: 1px;
+  border-radius: 1px;
+  transition: background-color 0.15s ease;
+}
+
+/* 5. 音频胶囊条 & Anki 原生播放按钮美化 */
+.audio-row {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+}
+
+.audio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 12px;
+  background-color: var(--bg-pill);
+  border: 1px solid var(--border-paper);
+  border-radius: 999px;
+  font-size: 0.78em;
+  color: var(--ink-secondary);
+}
+
+.audio-label {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.replay-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-paper);
+  color: var(--ink-secondary);
+  text-decoration: none !important;
+  vertical-align: middle;
+  transition: all 0.16s ease;
+  cursor: pointer;
+}
+
+.replay-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.replay-button svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+.replay-button svg circle {
+  fill: transparent !important;
+  stroke: none !important;
+}
+
+.replay-button svg path {
+  fill: currentColor !important;
+}
+
+/* 6. 正反面渐变分隔线 */
+hr.paper-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--border-divider) 12%,
+    var(--border-divider) 88%,
+    transparent
+  );
+  margin: 26px 0 24px;
+}
+
+/* 7. 背面词头、词性、音标与发音按钮 */
+.word-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.word-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.word-main {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.word {
+  font-family: var(--font-serif);
+  font-size: 1.65em;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink-primary);
+  letter-spacing: -0.01em;
+}
+
+.pos {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.84em;
+  line-height: 1.3;
+  color: var(--accent);
+  background-color: var(--accent-soft);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.phonetic {
+  font-family: var(--font-ipa);
+  font-size: 0.88em;
+  line-height: 1.4;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+
+.word-audio {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.word-audio .replay-button {
+  width: 34px;
+  height: 34px;
+  background-color: var(--bg-pill);
+}
+
+/* 8. 中文释义与整句书摘译文块 */
+.meaning {
+  margin-top: 16px;
+  font-family: var(--font-sans);
+  font-size: 1.08em;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--ink-primary);
+}
+
+.translation {
+  margin: 18px 0 0;
+  padding: 10px 16px;
+  border-left: 2.5px solid var(--accent-quote);
+  background-color: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  font-family: var(--font-sans);
+  font-size: 0.94em;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+/* 9. 移动端自适应优化 */
+.mobile .card {
+  padding: 14px 12px 24px;
+  font-size: 16.5px;
+}
+
+.mobile .paper-card {
+  padding: 22px 20px 24px;
+  border-radius: 12px;
+}
+
+.mobile .example {
+  font-size: 1.28em;
+  line-height: 1.58;
+}
+
+.mobile .word {
+  font-size: 1.5em;
+}
+
+.mobile hr.paper-divider {
+  margin: 20px 0 18px;
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: 14px 12px 24px;
+    font-size: 16.5px;
+  }
+
+  .paper-card {
+    padding: 22px 20px 24px;
+    border-radius: 12px;
+  }
+
+  .example {
+    font-size: 1.28em;
+    line-height: 1.58;
+  }
+
+  .word {
+    font-size: 1.5em;
+  }
+
+  hr.paper-divider {
+    margin: 20px 0 18px;
+  }
+}

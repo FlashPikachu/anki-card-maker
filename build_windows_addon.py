@@ -110,12 +110,12 @@ def prepare_runtime(staging, cache, offline):
 def archive_addon(staging, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     sources = ROOT / "anki_card_maker"
-    code = [*sources.glob("*.py"), *sources.glob("*.json")]
+    files = [*sources.glob("*.py"), *sources.glob("*.json"), ROOT / "anki-common-editorial-paper.css"]
     with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as handle:
         temporary = Path(handle.name)
     try:
         with ZipFile(temporary, "w", ZIP_DEFLATED, compresslevel=5) as archive:
-            for path in sorted(code):
+            for path in sorted(files):
                 archive.write(path, path.name)
             if staging:
                 for path in sorted(staging.rglob("*")):
@@ -131,17 +131,24 @@ def archive_addon(staging, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, help="Build cache for Python, voice and wheels")
-    parser.add_argument("--output", type=Path, default=ROOT / "anki-card-maker-windows-x64.ankiaddon")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--slim", action="store_true", help="Build only the add-on and stylesheet")
     parser.add_argument("--offline", action="store_true", help="Use only cached build inputs and wheels")
     args = parser.parse_args()
+    if args.slim:
+        output = (args.output or ROOT / "anki-card-maker.ankiaddon").resolve()
+        archive_addon(None, output)
+        print(f"Slim add-on: {output}")
+        return
+    output = (args.output or ROOT / "anki-card-maker-windows-x64.ankiaddon").resolve()
     with tempfile.TemporaryDirectory(prefix="anki-card-maker-build-") as directory:
         temp = Path(directory)
         cache = args.cache.resolve() if args.cache else temp / "cache"
         cache.mkdir(parents=True, exist_ok=True)
         staging = temp / "staging"
         prepare_runtime(staging, cache, args.offline)
-        archive_addon(staging, args.output.resolve())
-    print(f"Windows x64 add-on: {args.output.resolve()}")
+        archive_addon(staging, output)
+    print(f"Windows x64 add-on: {output}")
 
 
 if __name__ == "__main__":

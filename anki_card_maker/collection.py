@@ -1,11 +1,15 @@
 from copy import deepcopy
 from html.parser import HTMLParser
+from pathlib import Path
 import re
 
 from .draft import UserError, card_number, html_value
 from .runtime import pronunciation
 
 NOTE_TYPE = "例句制卡"
+PAPER_NOTE_TYPE = "例句制卡 · 纸质书页"
+NOTE_TYPES = (NOTE_TYPE, PAPER_NOTE_TYPE)
+PAPER_STYLESHEET = "anki-common-editorial-paper.css"
 FIELDS = ("CardNumber", "Example", "Target", "Word", "PartOfSpeech", "Meaning",
           "Translation", "WordAudio", "ExampleAudio", "ExampleKey")
 IPA_FIELD = "IPA"
@@ -31,13 +35,43 @@ STYLE = """
 .translation { margin-top: .5em; }
 """
 
+PAPER_EXAMPLE = """<div class="example">{{Example}}</div>
+{{#ExampleAudio}}
+<div class="audio-row"><span class="audio-pill"><span class="audio-label">例句</span>{{ExampleAudio}}</span></div>
+{{/ExampleAudio}}"""
+PAPER_IPA = '{{#IPA}}<div class="phonetic">{{IPA}}</div>{{/IPA}}'
+PAPER_ANSWER = """<hr id="answer" class="paper-divider">
+<div class="word-header">
+  <div class="word-heading">
+    <div class="word-main">
+      <span class="word">{{Word}}</span>
+      {{#PartOfSpeech}}<span class="pos">{{PartOfSpeech}}</span>{{/PartOfSpeech}}
+    </div>
+    """ + PAPER_IPA + """
+  </div>
+  {{#WordAudio}}<div class="word-audio">{{WordAudio}}</div>{{/WordAudio}}
+</div>
+<div class="meaning">{{Meaning}}</div>
+<div class="translation">{{Translation}}</div>"""
+
+
+def paper_template(body):
+    return f'<main class="paper-shell"><article class="paper-card">\n{body}\n</article></main>'
+
+
+def paper_stylesheet():
+    bundled = Path(__file__).with_name(PAPER_STYLESHEET)
+    stylesheet = bundled if bundled.is_file() else bundled.parent.parent / PAPER_STYLESHEET
+    return stylesheet.read_text(encoding="utf-8")
+
 
 def managed(note):
-    return note.note_type()["name"] == NOTE_TYPE and all(field in note for field in FIELDS)
+    return note.note_type()["name"] in NOTE_TYPES and all(field in note for field in FIELDS)
 
 
-def note_type(col):
-    model = col.models.by_name(NOTE_TYPE)
+def note_type(col, name=NOTE_TYPE):
+    use_paper = name == PAPER_NOTE_TYPE
+    model = col.models.by_name(name)
     if model:
         field_names = {field["name"] for field in model["flds"]}
         if not set(FIELDS).issubset(field_names):
@@ -49,25 +83,47 @@ def note_type(col):
         col.models.add_field(model, col.models.new_field(IPA_FIELD))
         template = next((t for t in model["tmpls"] if t["name"] == "语境识词"), model["tmpls"][0])
         back = template["afmt"]
+        ipa_block = PAPER_IPA if use_paper else IPA_BLOCK
         if HEADWORD in back:
-            template["afmt"] = back.replace(HEADWORD, HEADWORD + "\n" + IPA_BLOCK, 1)
+            template["afmt"] = back.replace(HEADWORD, HEADWORD + "\n" + ipa_block, 1)
         else:
-            template["afmt"] = back + "\n" + IPA_BLOCK
+            template["afmt"] = back + "\n" + ipa_block
         col.models.update_dict(model)
         return col.models.get(model["id"])
-    model = col.models.new(NOTE_TYPE)
+    model = col.models.new(name)
     for field in (*FIELDS, IPA_FIELD):
         col.models.add_field(model, col.models.new_field(field))
     template = col.models.new_template("语境识词")
-    template.update(qfmt=FRONT, afmt=BACK)
+    if use_paper:
+        template.update(qfmt=paper_template(PAPER_EXAMPLE), afmt=paper_template(PAPER_EXAMPLE + "\n" + PAPER_ANSWER))
+    else:
+        template.update(qfmt=FRONT, afmt=BACK)
     col.models.add_template(model, template)
-    model["css"] = STYLE
+    model["css"] = paper_stylesheet() if use_paper else STYLE
     col.models.add(model)
     return model
 
 
+def find_managed_notes(col, field, value):
+    models = " or ".join(f'note:"{name}"' for name in NOTE_TYPES)
+    return col.find_notes(f"({models}) {field}:{value}")
+
+
 def duplicates(col, example):
-    return list(col.find_notes(f'note:"{NOTE_TYPE}" ExampleKey:{example.key}')) if col.models.by_name(NOTE_TYPE) else []
+    return list(find_managed_notes(col, "ExampleKey", example.key))
+
+
+def note_type_for_deck(col, deck_id):
+    if not col.decks.card_count(deck_id, include_subdecks=False):
+        return PAPER_NOTE_TYPE
+    paper = col.models.by_name(PAPER_NOTE_TYPE)
+    if paper and col.db.scalar(
+        """SELECT 1 FROM cards AS c JOIN notes AS n ON n.id = c.nid
+        WHERE (c.did = ? OR c.odid = ?) AND n.mid = ? LIMIT 1""",
+        deck_id, deck_id, paper["id"],
+    ):
+        return PAPER_NOTE_TYPE
+    return NOTE_TYPE
 
 
 def duplicate_labels(col, note_ids):
@@ -127,9 +183,9 @@ def add_card(col, deck_id, example, vocab, audio):
     deck = col.decks.get(deck_id, default=False)
     if not deck or deck["dyn"]:
         raise UserError("目标牌组已不可用，请重新选择普通牌组。")
-    model = note_type(col)
+    model = note_type(col, note_type_for_deck(col, deck_id))
     number = card_number(vocab.word)
-    while col.find_notes(f'note:"{NOTE_TYPE}" CardNumber:{number}'):
+    while find_managed_notes(col, "CardNumber", number):
         number = card_number(vocab.word)
     note = col.new_note(model)
     values = {
