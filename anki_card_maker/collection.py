@@ -13,8 +13,10 @@ PAPER_STYLESHEET = "anki-common-editorial-paper.css"
 FIELDS = ("CardNumber", "Example", "Target", "Word", "PartOfSpeech", "Meaning",
           "Translation", "WordAudio", "ExampleAudio", "ExampleKey")
 IPA_FIELD = "IPA"
+ORIGIN_FIELD = "Origin"
 HEADWORD = '<div class="word">{{Word}}</div>'
 IPA_BLOCK = '{{#IPA}}<div class="ipa">{{IPA}}</div>{{/IPA}}'
+ORIGIN_BLOCK = '{{#Origin}}<div class="origin"><div class="origin-label">单词来源</div><div class="origin-text">{{Origin}}</div></div>{{/Origin}}'
 AUDIO_FIELDS = {"word": "WordAudio", "example": "ExampleAudio"}
 FRONT = """<div class="example">{{Example}}</div>
 {{#ExampleAudio}}<div class="audio">例句 {{ExampleAudio}}</div>{{/ExampleAudio}}"""
@@ -24,7 +26,11 @@ BACK = "\n".join((
     '{{#WordAudio}}<div class="audio">词头 {{WordAudio}}</div>{{/WordAudio}}',
     '<div class="meaning">{{Meaning}}</div>',
     '<div class="translation">{{Translation}}</div>',
+    ORIGIN_BLOCK,
 ))
+ORIGIN_STYLE = """.origin { margin-top: .85em; padding-top: .65em; border-top: 1px solid rgba(127, 127, 127, .25); font-size: .88em; }
+.origin-label { font-size: .82em; font-weight: 600; opacity: .72; margin-bottom: .25em; }
+"""
 STYLE = """
 .card { font: 20px/1.55 sans-serif; text-align: left; margin: 1.25em; }
 .example { font-size: 1.14em; }
@@ -33,13 +39,19 @@ STYLE = """
 .pos, .audio { font-size: .82em; }
 .meaning { margin-top: .8em; font-weight: 650; }
 .translation { margin-top: .5em; }
-"""
+""" + ORIGIN_STYLE
 
 PAPER_EXAMPLE = """<div class="example">{{Example}}</div>
 {{#ExampleAudio}}
 <div class="audio-row"><span class="audio-pill"><span class="audio-label">例句</span>{{ExampleAudio}}</span></div>
 {{/ExampleAudio}}"""
 PAPER_IPA = '{{#IPA}}<div class="phonetic">{{IPA}}</div>{{/IPA}}'
+PAPER_ORIGIN = """{{#Origin}}
+<section class="origin">
+  <div class="origin-label">单词来源</div>
+  <div class="origin-text">{{Origin}}</div>
+</section>
+{{/Origin}}"""
 PAPER_ANSWER = """<hr id="answer" class="paper-divider">
 <div class="word-header">
   <div class="word-heading">
@@ -52,7 +64,8 @@ PAPER_ANSWER = """<hr id="answer" class="paper-divider">
   {{#WordAudio}}<div class="word-audio">{{WordAudio}}</div>{{/WordAudio}}
 </div>
 <div class="meaning">{{Meaning}}</div>
-<div class="translation">{{Translation}}</div>"""
+<div class="translation">{{Translation}}</div>
+""" + PAPER_ORIGIN
 
 
 def paper_template(body):
@@ -76,22 +89,36 @@ def note_type(col, name=NOTE_TYPE):
         field_names = {field["name"] for field in model["flds"]}
         if not set(FIELDS).issubset(field_names):
             raise UserError("已有同名笔记类型，但字段不匹配。请先为现有类型改名。")
-        if IPA_FIELD in field_names:
+        if IPA_FIELD in field_names and ORIGIN_FIELD in field_names:
             return model
-        # Append the field so all existing ordinals, card IDs and sort settings are preserved.
+        # Append new fields so all existing ordinals, card IDs and sort settings are preserved.
         model = deepcopy(model)
-        col.models.add_field(model, col.models.new_field(IPA_FIELD))
         template = next((t for t in model["tmpls"] if t["name"] == "语境识词"), model["tmpls"][0])
-        back = template["afmt"]
-        ipa_block = PAPER_IPA if use_paper else IPA_BLOCK
-        if HEADWORD in back:
-            template["afmt"] = back.replace(HEADWORD, HEADWORD + "\n" + ipa_block, 1)
-        else:
-            template["afmt"] = back + "\n" + ipa_block
+        if IPA_FIELD not in field_names:
+            col.models.add_field(model, col.models.new_field(IPA_FIELD))
+            back = template["afmt"]
+            ipa_block = PAPER_IPA if use_paper else IPA_BLOCK
+            if HEADWORD in back:
+                template["afmt"] = back.replace(HEADWORD, HEADWORD + "\n" + ipa_block, 1)
+            else:
+                template["afmt"] = back + "\n" + ipa_block
+        if ORIGIN_FIELD not in field_names:
+            col.models.add_field(model, col.models.new_field(ORIGIN_FIELD))
+            back = template["afmt"]
+            if use_paper:
+                if "</article>" in back:
+                    template["afmt"] = back.replace("</article>", PAPER_ORIGIN + "\n</article>", 1)
+                else:
+                    template["afmt"] = back + "\n" + PAPER_ORIGIN
+                model["css"] = paper_stylesheet()
+            else:
+                template["afmt"] = back + "\n" + ORIGIN_BLOCK
+                if ".origin" not in model.get("css", ""):
+                    model["css"] = model.get("css", "").rstrip() + "\n" + ORIGIN_STYLE
         col.models.update_dict(model)
         return col.models.get(model["id"])
     model = col.models.new(name)
-    for field in (*FIELDS, IPA_FIELD):
+    for field in (*FIELDS, IPA_FIELD, ORIGIN_FIELD):
         col.models.add_field(model, col.models.new_field(field))
     template = col.models.new_template("语境识词")
     if use_paper:
@@ -193,6 +220,7 @@ def add_card(col, deck_id, example, vocab, audio):
         "Word": html_value(vocab.word), "PartOfSpeech": html_value(vocab.part_of_speech),
         "Meaning": html_value(vocab.meaning), "Translation": html_value(vocab.translation),
         "ExampleKey": example.key, IPA_FIELD: html_value(vocab.ipa),
+        ORIGIN_FIELD: html_value(vocab.origin),
     }
     for key, value in values.items():
         note[key] = value

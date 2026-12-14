@@ -279,7 +279,45 @@ hr.paper-divider {
   color: var(--ink-secondary);
 }
 
-/* 9. 移动端自适应优化 */
+/* 9. 底部单词来源（词源批注） */
+.origin {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-divider);
+}
+
+.origin-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+  user-select: none;
+}
+
+.origin-label::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent-quote);
+  flex-shrink: 0;
+}
+
+.origin-text {
+  font-family: var(--font-sans);
+  font-size: 0.88em;
+  line-height: 1.72;
+  color: var(--ink-secondary);
+  word-wrap: break-word;
+}
+
+/* 10. 移动端自适应优化 */
 .mobile .card {
   padding: 14px 12px 24px;
   font-size: 16.5px;
@@ -301,6 +339,11 @@ hr.paper-divider {
 
 .mobile hr.paper-divider {
   margin: 20px 0 18px;
+}
+
+.mobile .origin {
+  margin-top: 18px;
+  padding-top: 14px;
 }
 
 @media (max-width: 600px) {
@@ -325,5 +368,10 @@ hr.paper-divider {
 
   hr.paper-divider {
     margin: 20px 0 18px;
+  }
+
+  .origin {
+    margin-top: 18px;
+    padding-top: 14px;
   }
 }

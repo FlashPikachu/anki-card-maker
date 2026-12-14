@@ -50,7 +50,7 @@ class MakerDialog(QDialog):
     def __init__(self, parent, closed):
         super().__init__(parent)
         self.setWindowTitle("例句制卡")
-        self.resize(675, 590)
+        self.resize(675, 660)
         self.closed_callback = closed
         self.col = mw.col
         self.config = addon_config()
@@ -120,11 +120,15 @@ class MakerDialog(QDialog):
         self.pos = QLineEdit()
         self.meaning = QLineEdit()
         self.translation = QLineEdit()
+        self.origin = QTextEdit()
+        self.origin.setAcceptRichText(False)
+        self.origin.setPlaceholderText("词根、历史来源或词义演变")
+        self.origin.setFixedHeight(68)
         self.word.textChanged.connect(self.audio_changed)
         self.pos.textChanged.connect(self.audio_changed)
         for label, field in (
             ("词头", self.word), ("音标（美式 IPA）", self.ipa), ("词性", self.pos),
-            ("释义", self.meaning), ("例句译文", self.translation),
+            ("释义", self.meaning), ("例句译文", self.translation), ("单词来源", self.origin),
         ):
             form.addRow(label, field)
 
@@ -197,7 +201,7 @@ class MakerDialog(QDialog):
         self.mark_button.setEnabled(not self.saving)
         self.sentence.setReadOnly(self.saving)
         self.deck.setEnabled(not self.saving)
-        for edit in (self.word, self.ipa, self.pos, self.meaning, self.translation):
+        for edit in (self.word, self.ipa, self.pos, self.meaning, self.translation, self.origin):
             edit.setEnabled(self.preview and not self.saving and not self.generating)
         self.target.setText(self.example.target if self.example else "尚未标记")
         self.front.setText(self.example.html if self.example else "")
@@ -366,6 +370,7 @@ class MakerDialog(QDialog):
                     (self.meaning, result.meaning), (self.translation, result.translation),
                 ):
                     edit.setText(value)
+                self.origin.setPlainText(result.origin)
                 self.resetting = False
                 self.preview = True
                 self.preview_target = example.target.casefold()
@@ -464,6 +469,7 @@ class MakerDialog(QDialog):
                 meaning=self.meaning.text().strip(),
                 translation=self.translation.text().strip(),
                 ipa=self.ipa.text().strip(),
+                origin=self.origin.toPlainText().strip(),
             ).validate()
             deck_id = self.deck.currentData()
             if deck_id is None:
@@ -504,7 +510,7 @@ class MakerDialog(QDialog):
         self.resetting = True
         self.example = None
         self.audio.clear()
-        for edit in (self.sentence, self.word, self.ipa, self.pos, self.meaning, self.translation):
+        for edit in (self.sentence, self.word, self.ipa, self.pos, self.meaning, self.translation, self.origin):
             edit.clear()
         self.resetting = False
         self.status.setText("已保存。可以录入下一条例句。")

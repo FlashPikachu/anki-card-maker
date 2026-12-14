@@ -58,6 +58,7 @@ class Vocabulary:
     meaning: str
     translation: str
     ipa: str = ""
+    origin: str = ""
 
     def validate(self):
         for value in (self.word, self.part_of_speech, self.meaning, self.translation):
@@ -67,6 +68,8 @@ class Vocabulary:
             raise UserError("词头需要包含英文单词。")
         if not isinstance(self.ipa, str) or len(self.ipa) > 256:
             raise UserError("音标必须是最多 256 字符的文本。")
+        if not isinstance(self.origin, str) or len(self.origin) > 2000:
+            raise UserError("单词来源必须是最多 2,000 字符的文本。")
         return self
 
 
